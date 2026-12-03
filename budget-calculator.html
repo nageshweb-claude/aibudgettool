@@ -1,0 +1,1043 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>50/30/20 Budget Calculator: Monthly Budget Planner | AI Budget Tool</title>
+<meta name="description" content="Free 50/30/20 budget calculator. Enter your take-home pay (monthly, every 2 weeks or weekly) and spending to see needs, wants and savings against the rule, your emergency fund goal and a printable budget receipt.">
+<link rel="canonical" href="https://www.aibudgettool.com/budget-calculator.html">
+<meta name="theme-color" content="#F3F6F2">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AI Budget Tool">
+<meta property="og:title" content="50/30/20 Budget Calculator: Monthly Budget Planner">
+<meta property="og:description" content="See where your pay goes: needs, wants and savings against the 50/30/20 rule, with a printable budget receipt.">
+<meta property="og:url" content="https://www.aibudgettool.com/budget-calculator.html">
+<meta property="og:image" content="https://www.aibudgettool.com/og-home.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="/site.css?v=20261204a">
+<script type="speculationrules">{"prefetch":[{"source":"document","where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+<style>
+/* Budget calculator page — "glass instruments on the ledger".
+   Extends site.css v2. Only CSS 3D, SVG and a small rAF loop; no libraries. */
+:root{
+  --needs:#33409C; --needs-l:#7C87D6;
+  --wants:#D99A1E; --wants-l:#F6C945;
+  --save:#0E7C66;  --save-l:#4FC0A0;
+  --left:#D3DBD0;
+}
+
+/* ---------- calculator switcher: liquid-glass tabs ---------- */
+.switcher{position:relative;display:flex;gap:2px;padding:5px;margin:16px 0 4px;width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none;border-radius:999px;
+  background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);
+  border:1px solid rgba(255,255,255,.9);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(27,36,48,.05),0 0 0 1px rgba(27,36,48,.05),0 12px 30px -20px rgba(27,36,48,.5)}
+.switcher::-webkit-scrollbar{display:none}
+.switcher a{white-space:nowrap;text-decoration:none;color:var(--ink-2);font-weight:600;font-size:.92rem;padding:8px 14px;border-radius:999px;transition:color .15s ease,background-color .15s ease}
+.switcher a[aria-current="page"]{color:var(--ink);
+  background:linear-gradient(180deg,#fff,rgba(255,255,255,.72));
+  box-shadow:inset 0 1px 0 #fff,inset 0 -2px 5px rgba(27,36,48,.07),0 1px 2px rgba(27,36,48,.14),0 6px 14px -6px rgba(27,36,48,.32)}
+@media (hover:hover) and (pointer:fine){.switcher a:not([aria-current]):hover{color:var(--ink);background:rgba(255,255,255,.6)}}
+
+/* ---------- inputs ---------- */
+.pay-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.pay-row select{width:auto;padding-right:34px}
+.budget .controls{gap:20px}
+.group{border-top:1px solid var(--rule-2);padding-top:16px}
+.group-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
+.group-head h2{font-size:1.05rem;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.group-head h2 i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.group-head output{font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.lines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.line{display:flex;flex-direction:column;justify-content:flex-end}
+.line label{display:block;font-size:.86rem;font-weight:500;color:var(--ink-2);margin-bottom:4px;line-height:1.3}
+.line .amount-box{min-height:40px}
+.line .amount-box input{min-height:38px;padding:6px 10px 6px 2px}
+
+/* ---------- 3D keycaps (rule picker, print key) ---------- */
+.rules{display:flex;gap:12px;flex-wrap:wrap;padding-bottom:6px}
+.kcap{--mx:50%;--my:20%;position:relative;font:inherit;cursor:pointer;border:0;border-radius:14px;padding:10px 30px 12px 14px;text-align:left;color:var(--ink);
+  background:linear-gradient(180deg,#fff 0%,#EEF2EC 100%);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -3px 0 rgba(27,36,48,.05),0 0 0 1px #D0D8CD,0 5px 0 #C2CBBF,0 10px 14px -8px rgba(27,36,48,.45);
+  transform:translateY(0);transition:transform 140ms var(--ease-out),box-shadow 140ms var(--ease-out)}
+.kcap::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .2s;
+  background:radial-gradient(110px 54px at var(--mx) var(--my),rgba(255,255,255,1),rgba(255,255,255,0) 72%)}
+@media (hover:hover) and (pointer:fine){.kcap:hover::before{opacity:1}}
+.kcap b,.kcap small{position:relative}
+.kcap b{display:block;font-family:var(--font-d);font-weight:800;font-size:1.12rem;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.2}
+.kcap small{display:block;font-size:.78rem;color:var(--ink-3);font-weight:500}
+.kcap .led{position:absolute;top:11px;right:11px;width:8px;height:8px;border-radius:50%;background:#C9D1C6;box-shadow:inset 0 1px 1px rgba(0,0,0,.25)}
+.kcap:active{transform:translateY(4px);box-shadow:inset 0 1px 0 #fff,0 0 0 1px #D0D8CD,0 1px 0 #C2CBBF,0 3px 6px -3px rgba(27,36,48,.35)}
+.kcap[aria-pressed="true"]{transform:translateY(3px);
+  box-shadow:inset 0 1px 0 #fff,inset 0 0 12px rgba(14,124,102,.10),0 0 0 2px var(--green),0 2px 0 #9DB9AF,0 0 22px -4px rgba(14,124,102,.55)}
+.kcap[aria-pressed="true"] .led{background:#2BD49C;box-shadow:0 0 0 2px rgba(43,212,156,.25),0 0 10px #2BD49C}
+.kcap:focus-visible{outline:3px solid var(--mark);outline-offset:4px}
+
+/* ---------- readout ---------- */
+.answer .hl.neg{background:#F9D7D3;color:var(--red)}
+.budget .stats{margin-top:4px}
+
+/* jar shelf */
+.shelf{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 6px 0;perspective:900px;margin-top:4px}
+.shelf::after{content:"";position:absolute;left:0;right:0;bottom:62px;height:12px;border-radius:4px;z-index:0;
+  background:linear-gradient(180deg,#E9EEE7,#D6DED3);box-shadow:0 1px 0 #fff inset,0 10px 16px -10px rgba(27,36,48,.45)}
+.jar{position:relative;z-index:1;margin:0;text-align:center}
+.jar svg{width:100%;max-width:148px;height:auto;margin:0 auto -6px;overflow:visible;transform-origin:50% 90%;transition:transform .3s var(--ease-out)}
+.jar figcaption{padding-top:16px;min-height:62px}
+.jar .jn{font-weight:600;display:flex;justify-content:center;align-items:baseline;gap:8px}
+.jar .ja{font-family:var(--font-d);font-weight:800;font-size:1.2rem;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.jar .js{font-size:.84rem;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.jar .js.bad{color:var(--red);font-weight:600}
+.jar .js.good{color:var(--green-d);font-weight:600}
+.jar .drip{opacity:0}
+.jar.spill .drip{animation:drip 1.5s ease-in infinite}
+.jar.spill .drip.d2{animation-delay:.75s}
+@keyframes drip{0%{opacity:0;transform:translateY(0)}15%{opacity:1}100%{opacity:0;transform:translateY(46px)}}
+.shelf-note{font-size:.86rem;color:var(--ink-3);margin:0}
+.goal{margin:0;padding:12px 16px;border:1px solid var(--rule);border-radius:var(--r-md);background:#FAFBF9;font-size:.93rem;color:var(--ink-2);line-height:1.5}
+.goal strong{color:var(--ink);font-variant-numeric:tabular-nums}
+.goal:empty{display:none}
+
+/* ring chart */
+.where{display:grid;grid-template-columns:210px minmax(0,1fr);gap:26px;align-items:center;border-top:1px solid var(--rule-2);padding-top:20px}
+.ring{position:relative;width:210px;height:210px}
+.ring svg{width:210px;height:210px;overflow:visible}
+.ring path{cursor:pointer;transition:opacity .2s}
+.ring-c{position:absolute;inset:44px;display:grid;place-content:center;text-align:center;pointer-events:none}
+.ring-c strong{font-family:var(--font-d);font-weight:800;font-size:1.45rem;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.1}
+.ring-c span{font-size:.8rem;color:var(--ink-3);line-height:1.3;margin-top:3px;white-space:pre-line}
+.ring-c.neg strong{color:var(--red)}
+.lg{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.lg li.gstart{margin-top:7px}
+.lg button{font:inherit;width:calc(100% + 12px);display:grid;grid-template-columns:10px minmax(0,1fr) auto 3.2em;gap:10px;align-items:center;border:0;background:none;padding:5px 6px;margin:0 -6px;border-radius:8px;cursor:pointer;text-align:left;color:var(--ink);font-size:.88rem}
+.lg button:hover,.lg button.on{background:var(--rule-2)}
+.lg i{width:10px;height:10px;border-radius:3px}
+.lg .nm{color:var(--ink-2);line-height:1.3}
+.lg .vl{font-variant-numeric:tabular-nums;font-weight:600}
+.lg .pc{font-variant-numeric:tabular-nums;color:var(--ink-3);text-align:right;font-size:.82rem}
+@media(max-width:620px){.where{grid-template-columns:1fr;justify-items:center}.lg{width:100%}}
+
+/* ---------- receipt printer ---------- */
+.printer-sec .two-col{align-items:start}
+.printer-sec .two-col>div:first-child{padding-top:24px}
+.printer{width:min(360px,100%);margin:0 auto}
+.p-body{position:relative;z-index:2;height:104px;border-radius:22px 22px 14px 14px;padding:12px 16px 0 20px;display:flex;align-items:flex-start;justify-content:space-between;
+  background:linear-gradient(180deg,#334050 0%,#1B2430 70%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -6px 10px rgba(0,0,0,.25),0 18px 26px -16px rgba(27,36,48,.7)}
+.p-body .brand-mark{width:28px;height:28px;background:rgba(255,255,255,.08)}
+.p-led{width:9px;height:9px;border-radius:50%;background:#3A4756;margin-left:10px;box-shadow:inset 0 1px 1px rgba(0,0,0,.4)}
+.printing .p-led{background:#2BD49C;box-shadow:0 0 10px #2BD49C;animation:blink .35s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+.printing .p-body{animation:hum .12s linear infinite}
+@keyframes hum{50%{transform:translateY(.6px)}}
+.p-slot{position:absolute;left:22px;right:22px;bottom:13px;height:7px;border-radius:6px;background:#0A0F14;box-shadow:inset 0 2px 3px #000,0 1px 0 rgba(255,255,255,.08)}
+.p-left{display:flex;align-items:center;padding-top:14px}
+.kcap.dark{padding:9px 28px 11px 14px}
+.printing .kcap.dark{transform:translateY(4px);box-shadow:inset 0 1px 0 #fff,0 0 0 2px var(--green),0 1px 0 #9DB9AF,0 0 22px -4px rgba(43,212,156,.7)}
+.printing .kcap.dark .led{background:#2BD49C;box-shadow:0 0 10px #2BD49C}
+.paper{position:relative;z-index:1;margin:-20px 34px 0;overflow:hidden;min-height:380px}
+.paper-empty{position:absolute;inset:26px 0 0;border:1.5px dashed var(--rule);border-top:0;border-radius:0 0 12px 12px;display:grid;place-items:center;text-align:center;color:var(--ink-3);font-size:.92rem;padding:20px}
+.paper-empty[hidden]{display:none}
+.receipt{position:relative;background:#FFFEF9;color:#20262E;font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;font-size:12.5px;line-height:1.6;padding:34px 18px 30px;
+  transform:translateY(-101%);visibility:hidden;
+  box-shadow:inset 0 14px 12px -10px rgba(0,0,0,.18);
+  -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 9px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/16px 9px repeat-x;
+          mask:linear-gradient(#000 0 0) top/100% calc(100% - 9px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/16px 9px repeat-x}
+.receipt.live{visibility:visible}
+.receipt.stale{opacity:.45}
+.r-c{text-align:center}
+.r-h{font-weight:700;font-size:14px;letter-spacing:.06em}
+.r-row{display:flex;justify-content:space-between;gap:10px}
+.r-row span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-row span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.r-sub{padding-left:1ch;color:#4A5563}
+.r-b{font-weight:700}
+.r-cut{border:0;border-top:1.5px dashed #9AA4B0;margin:8px 0}
+.r-dbl{border:0;border-top:3px double #20262E;margin:8px 0}
+.r-flag{font-weight:700}
+.r-bar{display:block;margin:12px auto 6px;height:38px;width:82%}
+.printer-msg{min-height:1.6em;font-weight:600;color:var(--ink-2)}
+.printer-msg.warn{color:var(--red)}
+.after-print{display:none}
+.after-print.on{display:flex}
+
+/* ad placeholder — real ad units go outside animated areas */
+.ad-slot{margin-top:56px;min-height:110px;border:1px dashed var(--rule);border-radius:var(--r-md);display:grid;place-items:center;color:var(--ink-3);font-size:.85rem;background:rgba(255,255,255,.4)}
+
+/* ---------- mobile dock: result stays visible while you type ---------- */
+.dock{position:fixed;left:12px;right:12px;bottom:12px;z-index:45;display:none;align-items:center;justify-content:space-between;gap:14px;padding:10px 14px 10px 18px;border-radius:18px;
+  background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(16px) saturate(1.7);backdrop-filter:blur(16px) saturate(1.7);
+  border:1px solid rgba(255,255,255,.95);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(27,36,48,.06),0 16px 30px -14px rgba(27,36,48,.5);
+  transform:translateY(130%);transition:transform .25s var(--ease-out)}
+.dock.show{transform:none}
+.dock .d-l{font-size:.8rem;color:var(--ink-3);line-height:1.2}
+.dock .d-v{font-family:var(--font-d);font-weight:800;font-size:1.35rem;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.15}
+.dock .d-v.neg{color:var(--red)}
+.minis{display:flex;gap:7px;align-items:flex-end}
+.mini-j{width:18px;height:34px;border-radius:5px 5px 6px 6px;border:1.5px solid rgba(27,36,48,.55);position:relative;overflow:hidden;background:rgba(255,255,255,.6)}
+.mini-j i{position:absolute;inset:0;transform-origin:50% 100%;transform:scaleY(0);transition:transform .25s var(--ease-out)}
+.mini-j.over{border-color:var(--red)}
+@media(max-width:900px){.dock{display:flex}}
+
+/* ---------- small screens ---------- */
+@media(max-width:900px){
+  .shelf::after{bottom:66px}
+}
+@media(max-width:600px){
+  .jar .jn{flex-direction:column;align-items:center;gap:0}
+  .jar .js .tg{display:block}
+  .jar figcaption{min-height:80px;padding-top:14px}
+  .jar .js{font-size:.78rem}
+  .shelf::after{bottom:86px}
+}
+@media(max-width:480px){
+  .lines{gap:10px 10px}
+  .kcap{padding:9px 24px 11px 12px}
+  .kcap b{font-size:1.02rem}
+  .jar .ja{font-size:1.05rem}
+  .paper{margin:-20px 18px 0}
+}
+
+/* print: only the receipt */
+@media print{
+  body *{visibility:hidden!important}
+  .receipt,.receipt *{visibility:visible!important}
+  .receipt{position:absolute;left:0;top:0;width:80mm;transform:none!important;box-shadow:none;opacity:1!important}
+  .dock,.ad-slot{display:none!important}
+}
+
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"50/30/20 budget calculator","url":"https://www.aibudgettool.com/budget-calculator.html","description":"Free monthly budget calculator: compare needs, wants and savings with the 50/30/20 rule, see your savings rate and print a budget receipt. No sign-up.","applicationCategory":"FinanceApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"AI Budget Tool","url":"https://www.aibudgettool.com/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.aibudgettool.com/"},{"@type":"ListItem","position":2,"name":"Calculators","item":"https://www.aibudgettool.com/#calculators"},{"@type":"ListItem","position":3,"name":"Budget calculator","item":"https://www.aibudgettool.com/budget-calculator.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is the 50/30/20 rule?", "acceptedAnswer": {"@type": "Answer", "text": "It splits take-home pay three ways: 50% for needs such as rent, groceries, bills and minimum debt payments, 30% for wants such as eating out, shopping and trips, and 20% for savings and extra debt payments. Elizabeth Warren and Amelia Warren Tyagi made it popular in their 2005 book All Your Worth."}}, {"@type": "Question", "name": "Is the 50/30/20 rule realistic?", "acceptedAnswer": {"@type": "Answer", "text": "For many people in high-rent cities, needs take more than half of take-home pay, so a strict 50/30/20 split isn't possible. Treat it as a starting point, not a test you pass or fail. Switch the rule to 60/20/20 or 70/20/10 above, keep savings as close to 20% as you can, and take the difference out of wants."}}, {"@type": "Question", "name": "How do I tell a need from a want?", "acceptedAnswer": {"@type": "Answer", "text": "Ask whether you'd still have to pay it in a bad month. Rent, groceries, utilities, insurance, getting to work and minimum debt payments are needs. Eating out, streaming, shopping and trips are wants. Some costs are both: a basic phone plan is a need, the upgrade is a want. Put the basic cost under Needs and the extra under Wants."}}, {"@type": "Question", "name": "Should I use take-home pay or my salary before tax?", "acceptedAnswer": {"@type": "Answer", "text": "Use take-home pay, the amount that reaches your bank account. Tax is already gone from it. If retirement contributions come out of your paycheck before you're paid, add that amount to take-home pay and to Retirement and investing, so your savings rate shows what you really save."}}, {"@type": "Question", "name": "I'm paid every two weeks. What do I enter?", "acceptedAnswer": {"@type": "Answer", "text": "Enter one paycheck and choose every 2 weeks. The calculator multiplies it by 26 paydays and divides by 12 to get a monthly figure. Two months a year have a third paycheck, which makes a good one-off top-up for savings."}}, {"@type": "Question", "name": "How much of my pay should go to rent?", "acceptedAnswer": {"@type": "Answer", "text": "A common guideline is about 30% of income for housing, and some planners suggest 25% of take-home pay or less. Under 50/30/20, rent has to fit inside the 50% for needs along with food, bills and transport, so the lower your rent share, the easier the rest becomes. When needs run over, the calculator names your biggest line and its share of pay."}}, {"@type": "Question", "name": "How big should my emergency fund be?", "acceptedAnswer": {"@type": "Answer", "text": "The usual guidance is 3 to 6 months of essential costs. The calculator uses your Needs total for that and shows your target range, plus how many months your Emergency fund line takes to reach the lower end."}}, {"@type": "Question", "name": "Where do debt payments go?", "acceptedAnswer": {"@type": "Answer", "text": "Minimum payments go under Needs, because you have to make them. Anything you pay above the minimum goes under Savings as extra debt payoff, since it improves your finances the same way saving does."}}, {"@type": "Question", "name": "What if my needs are well under 50%?", "acceptedAnswer": {"@type": "Answer", "text": "Then you don't have to spend the difference. Nothing in the rule says wants must reach 30%. Moving the unused part of needs into savings is how people get well past a 20% savings rate."}}, {"@type": "Question", "name": "What are the alternatives to the 50/30/20 rule?", "acceptedAnswer": {"@type": "Answer", "text": "The 80/20 budget saves 20% first and doesn't track the rest. Zero-based budgeting gives every dollar a line until nothing is left over. The envelope method caps spending categories with set amounts of cash. Pay yourself first moves savings out on payday, before any spending."}}, {"@type": "Question", "name": "What does left over mean?", "acceptedAnswer": {"@type": "Answer", "text": "It is the part of your pay that isn't assigned to any line. It isn't spent, so it counts toward your savings rate, but unassigned money is easy to lose track of. Giving it a job, such as the emergency fund, makes it more likely to stay saved."}}, {"@type": "Question", "name": "Is my budget saved or sent anywhere?", "acceptedAnswer": {"@type": "Answer", "text": "No. The calculator runs in your browser and nothing is sent to us. If you use Copy link, your numbers are inside the link itself, so share it only with people you'd show your budget to."}}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#F6C945" stroke-width="2.4" stroke-linecap="round"><path d="M6 8h5M8.5 5.5v5M14 8h4.5M6 16.5h5M14 14.5h4.5M14 18h4.5"/></svg></span><span>AI Budget Tool <small>calculators and AI guides</small></span></a>
+    <button class="nav-btn" aria-controls="site-nav" aria-expanded="false" aria-label="Open menu"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h14M3 10h14M3 14h14"/></svg></button>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <a href="/#calculators" aria-current="page">Calculators</a>
+      <a href="/ai-hub.html">AI hub</a>
+      <a href="/blog.html">Guides</a>
+      <a href="/about.html">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<nav class="crumbs wrap" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/#calculators">Calculators</a></li><li aria-current="page">Budget calculator</li></ol></nav>
+<div class="wrap">
+
+<nav class="switcher" id="switcher" aria-label="Calculators">
+  <a href="/budget-calculator.html" aria-current="page">Budget</a>
+  <a href="/emi-calculator.html">Loan</a>
+  <a href="/salary-calculator.html">Salary</a>
+  <a href="/time-zone-converter.html">Time zone</a>
+  <a href="/age-calculator.html">Age</a>
+  <a href="/data-transfer-calculator.html">Download time</a>
+  <a href="/unit-converter.html">Units</a>
+</nav>
+
+<div class="intro">
+  <h1>50/30/20 budget calculator</h1>
+  <p>Enter your take-home pay and what goes out each month. Your money fills three jars for needs, wants and savings, and the dashed line on each jar marks the target for the rule you pick.</p>
+</div>
+
+<section class="instrument budget" id="calc" aria-label="Budget calculator">
+  <div class="controls">
+    <div class="field">
+      <div class="field-row"><label for="inc">Take-home pay</label>
+        <select id="cur" aria-label="Currency" style="width:auto;min-height:36px;padding:4px 30px 4px 10px;font-size:.9rem"></select></div>
+      <div class="pay-row">
+        <div class="amount-box"><span class="sym">$</span><input id="inc" type="number" inputmode="decimal" min="0" step="50" value="5000"></div>
+        <select id="freq" aria-label="How often you're paid">
+          <option value="m" selected>per month</option>
+          <option value="sm">twice a month</option>
+          <option value="bw">every 2 weeks</option>
+          <option value="w">per week</option>
+          <option value="y">per year</option>
+        </select>
+      </div>
+      <div class="hint" id="incHint">What lands in your bank account after tax and deductions.</div>
+    </div>
+
+    <div class="field">
+      <span class="lbl" id="ruleLbl">Budget rule</span>
+      <div class="rules" role="group" aria-labelledby="ruleLbl">
+        <button type="button" class="kcap" data-rule="50-30-20" aria-pressed="true"><span class="led" aria-hidden="true"></span><b>50/30/20</b><small>The classic</small></button>
+        <button type="button" class="kcap" data-rule="60-20-20" aria-pressed="false"><span class="led" aria-hidden="true"></span><b>60/20/20</b><small>High-rent city</small></button>
+        <button type="button" class="kcap" data-rule="70-20-10" aria-pressed="false"><span class="led" aria-hidden="true"></span><b>70/20/10</b><small>Tight month</small></button>
+      </div>
+    </div>
+
+    <div class="group" data-g="needs">
+      <div class="group-head"><h2><i style="background:var(--needs)"></i>Needs</h2><output id="sub-needs" class="num">$0</output></div>
+      <div class="lines">
+        <div class="line"><label for="c-rent">Rent or mortgage</label><div class="amount-box"><span class="sym">$</span><input id="c-rent" data-k="rent" type="number" inputmode="decimal" min="0" step="10" value="1500"></div></div>
+        <div class="line"><label for="c-groc">Groceries</label><div class="amount-box"><span class="sym">$</span><input id="c-groc" data-k="groc" type="number" inputmode="decimal" min="0" step="10" value="450"></div></div>
+        <div class="line"><label for="c-util">Utilities and phone</label><div class="amount-box"><span class="sym">$</span><input id="c-util" data-k="util" type="number" inputmode="decimal" min="0" step="10" value="200"></div></div>
+        <div class="line"><label for="c-trans">Transport</label><div class="amount-box"><span class="sym">$</span><input id="c-trans" data-k="trans" type="number" inputmode="decimal" min="0" step="10" value="300"></div></div>
+        <div class="line"><label for="c-ins">Insurance</label><div class="amount-box"><span class="sym">$</span><input id="c-ins" data-k="ins" type="number" inputmode="decimal" min="0" step="10" value="150"></div></div>
+        <div class="line"><label for="c-debt">Minimum debt payments</label><div class="amount-box"><span class="sym">$</span><input id="c-debt" data-k="debt" type="number" inputmode="decimal" min="0" step="10" value="150"></div></div>
+      </div>
+    </div>
+
+    <div class="group" data-g="wants">
+      <div class="group-head"><h2><i style="background:var(--wants)"></i>Wants</h2><output id="sub-wants" class="num">$0</output></div>
+      <div class="lines">
+        <div class="line"><label for="c-dine">Eating out</label><div class="amount-box"><span class="sym">$</span><input id="c-dine" data-k="dine" type="number" inputmode="decimal" min="0" step="10" value="250"></div></div>
+        <div class="line"><label for="c-shop">Shopping</label><div class="amount-box"><span class="sym">$</span><input id="c-shop" data-k="shop" type="number" inputmode="decimal" min="0" step="10" value="200"></div></div>
+        <div class="line"><label for="c-fun">Subscriptions and fun</label><div class="amount-box"><span class="sym">$</span><input id="c-fun" data-k="fun" type="number" inputmode="decimal" min="0" step="10" value="120"></div></div>
+        <div class="line"><label for="c-trav">Travel</label><div class="amount-box"><span class="sym">$</span><input id="c-trav" data-k="trav" type="number" inputmode="decimal" min="0" step="10" value="150"></div></div>
+      </div>
+    </div>
+
+    <div class="group" data-g="save">
+      <div class="group-head"><h2><i style="background:var(--save)"></i>Savings</h2><output id="sub-save" class="num">$0</output></div>
+      <div class="lines">
+        <div class="line"><label for="c-emer">Emergency fund</label><div class="amount-box"><span class="sym">$</span><input id="c-emer" data-k="emer" type="number" inputmode="decimal" min="0" step="10" value="300"></div></div>
+        <div class="line"><label for="c-inv">Retirement and investing</label><div class="amount-box"><span class="sym">$</span><input id="c-inv" data-k="inv" type="number" inputmode="decimal" min="0" step="10" value="400"></div></div>
+        <div class="line"><label for="c-extra">Extra debt payoff</label><div class="amount-box"><span class="sym">$</span><input id="c-extra" data-k="extra" type="number" inputmode="decimal" min="0" step="10" value="100"></div></div>
+      </div>
+    </div>
+
+    <div class="chips">
+      <button class="chip" type="button" id="useExample">Fill in the example</button>
+      <button class="chip" type="button" id="clearAll">Clear all lines</button>
+    </div>
+  </div>
+
+  <div class="readout">
+    <div id="answerTop">
+      <div class="answer-label" id="ansL">Left over each month</div>
+      <div class="answer num"><span class="hl" id="ansV">–</span></div>
+      <div class="answer-sub" id="verdict" aria-live="polite"></div>
+    </div>
+    <dl class="stats">
+      <div class="stat"><dt>Take-home pay</dt><dd id="stInc">–</dd></div>
+      <div class="stat"><dt>Assigned to lines</dt><dd id="stOut">–</dd></div>
+      <div class="stat key"><dt>Savings rate</dt><dd id="stRate">–</dd></div>
+    </dl>
+
+    <div class="shelf" id="shelf">
+      <figure class="jar" data-g="needs"><div class="jar-svg"></div><figcaption><div class="jn">Needs <span class="ja" data-f="amt">$0</span></div><div class="js" data-f="st"></div></figcaption></figure>
+      <figure class="jar" data-g="wants"><div class="jar-svg"></div><figcaption><div class="jn">Wants <span class="ja" data-f="amt">$0</span></div><div class="js" data-f="st"></div></figcaption></figure>
+      <figure class="jar" data-g="save"><div class="jar-svg"></div><figcaption><div class="jn">Savings <span class="ja" data-f="amt">$0</span></div><div class="js" data-f="st"></div></figcaption></figure>
+    </div>
+    <p class="shelf-note">Dashed line: your rule's target. Liquid above the line on Needs or Wants turns red.</p>
+    <p class="goal" id="goal" aria-live="polite"></p>
+
+    <div class="where">
+      <div class="ring" id="ring">
+        <svg viewBox="-110 -110 220 220" role="img" aria-label="Where your take-home pay goes, by line"><g id="segs"></g></svg>
+        <div class="ring-c" id="ringC"><strong id="ringV">–</strong><span id="ringL">goes out each month</span></div>
+      </div>
+      <ul class="lg" id="legend"></ul>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="goPrint">Print my budget receipt</button>
+      <button class="btn btn-ghost" type="button" id="copyLink">Copy link</button>
+      <button class="btn btn-wa" type="button" id="waShare">Share on WhatsApp</button>
+    </div>
+  </div>
+</section>
+
+<section class="section printer-sec" id="receipt-sec">
+  <div class="two-col">
+    <div>
+      <h2>Your budget on one receipt</h2>
+      <p class="lede">Press Print and your budget comes out as a till receipt: every line, your totals, and which jars are over target. Save it as a PDF or keep it on the fridge and check it again next month.</p>
+      <p class="printer-msg" id="pMsg" aria-live="polite"></p>
+      <div class="actions after-print" id="afterPrint">
+        <button class="btn btn-primary" type="button" id="savePdf">Save as PDF or print</button>
+        <button class="btn btn-ghost" type="button" id="copyReceipt">Copy as text</button>
+      </div>
+    </div>
+    <div class="printer" id="printer">
+      <div class="p-body">
+        <div class="p-left"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#F6C945" stroke-width="2.4" stroke-linecap="round"><path d="M6 8h5M8.5 5.5v5M14 8h4.5M6 16.5h5M14 14.5h4.5M14 18h4.5"/></svg></span><span class="p-led" aria-hidden="true"></span></div>
+        <button type="button" class="kcap dark" id="printKey"><span class="led" aria-hidden="true"></span><b>Print</b><small>budget receipt</small></button>
+        <span class="p-slot" aria-hidden="true"></span>
+      </div>
+      <div class="paper" id="paper">
+        <div class="paper-empty" id="paperEmpty">Your receipt prints here.<br>Press Print on the printer.</div>
+        <div class="receipt" id="receipt" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="ad-slot" aria-hidden="true">Ad space (sample placeholder)</div>
+
+<section class="section" id="how">
+  <h2>How the budget calculator works</h2>
+  <p class="lede">It adds up each group, compares it with your take-home pay, and checks each jar against the rule you picked. Nothing is sent anywhere; the maths runs in your browser.</p>
+  <div class="two-col">
+    <ol class="steps">
+      <li><strong>Enter your take-home pay.</strong> Use the amount that reaches your bank account, not your salary before tax. If you’re paid every two weeks or weekly, pick that and the calculator converts it to a monthly figure.</li>
+      <li><strong>Fill in each line.</strong> Leave a line at zero if it doesn't apply to you.</li>
+      <li><strong>Pick a rule.</strong> 50/30/20 is the usual starting point. 60/20/20 suits high-rent cities, and 70/20/10 is for months when money is tight.</li>
+      <li><strong>Read the jars.</strong> Liquid above the dashed line on Needs or Wants turns red, which shows you where to cut first.</li>
+    </ol>
+    <div style="display:grid;gap:14px">
+      <div class="formula"><code>Left over = take-home pay − (needs + wants + savings)</code></div>
+      <div class="formula"><code>Savings rate = (savings + left over) ÷ take-home pay × 100</code></div>
+      <p class="muted" style="margin:0;font-size:.95rem">Money you haven't assigned isn't spent, so it counts toward your savings rate.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="example">
+  <h2>Example: a $5,000 monthly budget</h2>
+  <div class="example">
+    <h3>Needs run 5 points over, and $730 has no job</h3>
+    <p>Rent is $1,500 and the other needs add $1,250, so needs total $2,750. That's 55% of take-home pay, 5 points over the 50/30/20 target. Wants come to $720 (14%) and planned savings to $800 (16%).</p>
+    <p>That leaves $730 unassigned, so the real savings rate is 31%. Moving the $730 into the emergency fund would lift the Savings jar well past its line. This is the example loaded in the calculator above.</p>
+  </div>
+  <h3 style="margin-top:32px">The 50/30/20 split at common take-home amounts</h3>
+  <p class="muted" style="margin:4px 0 14px">Monthly amounts. Multiply by 12 for a yearly budget.</p>
+  <div class="table-wrap"><table>
+      <thead><tr><th>Take-home pay</th><th class="r">Needs (50%)</th><th class="r">Wants (30%)</th><th class="r">Savings (20%)</th></tr></thead>
+      <tbody>
+        <tr><td>$2,000</td><td class="r">$1,000</td><td class="r">$600</td><td class="r">$400</td></tr>
+        <tr><td>$2,500</td><td class="r">$1,250</td><td class="r">$750</td><td class="r">$500</td></tr>
+        <tr><td>$3,000</td><td class="r">$1,500</td><td class="r">$900</td><td class="r">$600</td></tr>
+        <tr><td>$4,000</td><td class="r">$2,000</td><td class="r">$1,200</td><td class="r">$800</td></tr>
+        <tr><td>$5,000</td><td class="r">$2,500</td><td class="r">$1,500</td><td class="r">$1,000</td></tr>
+        <tr><td>$6,000</td><td class="r">$3,000</td><td class="r">$1,800</td><td class="r">$1,200</td></tr>
+        <tr><td>$8,000</td><td class="r">$4,000</td><td class="r">$2,400</td><td class="r">$1,600</td></tr>
+      </tbody>
+  </table></div>
+</section>
+
+<section class="section" id="faq">
+  <h2>Budget calculator questions</h2>
+  <div class="faq-list">
+    <details class="faq"><summary>What is the 50/30/20 rule?</summary><p>It splits take-home pay three ways: 50% for needs such as rent, groceries, bills and minimum debt payments, 30% for wants such as eating out, shopping and trips, and 20% for savings and extra debt payments. Elizabeth Warren and Amelia Warren Tyagi made it popular in their 2005 book All Your Worth.</p></details>
+    <details class="faq"><summary>Is the 50/30/20 rule realistic?</summary><p>For many people in high-rent cities, needs take more than half of take-home pay, so a strict 50/30/20 split isn&#x27;t possible. Treat it as a starting point, not a test you pass or fail. Switch the rule to 60/20/20 or 70/20/10 above, keep savings as close to 20% as you can, and take the difference out of wants.</p></details>
+    <details class="faq"><summary>How do I tell a need from a want?</summary><p>Ask whether you&#x27;d still have to pay it in a bad month. Rent, groceries, utilities, insurance, getting to work and minimum debt payments are needs. Eating out, streaming, shopping and trips are wants. Some costs are both: a basic phone plan is a need, the upgrade is a want. Put the basic cost under Needs and the extra under Wants.</p></details>
+    <details class="faq"><summary>Should I use take-home pay or my salary before tax?</summary><p>Use take-home pay, the amount that reaches your bank account. Tax is already gone from it. If retirement contributions come out of your paycheck before you&#x27;re paid, add that amount to take-home pay and to Retirement and investing, so your savings rate shows what you really save.</p></details>
+    <details class="faq"><summary>I&#x27;m paid every two weeks. What do I enter?</summary><p>Enter one paycheck and choose every 2 weeks. The calculator multiplies it by 26 paydays and divides by 12 to get a monthly figure. Two months a year have a third paycheck, which makes a good one-off top-up for savings.</p></details>
+    <details class="faq"><summary>How much of my pay should go to rent?</summary><p>A common guideline is about 30% of income for housing, and some planners suggest 25% of take-home pay or less. Under 50/30/20, rent has to fit inside the 50% for needs along with food, bills and transport, so the lower your rent share, the easier the rest becomes. When needs run over, the calculator names your biggest line and its share of pay.</p></details>
+    <details class="faq"><summary>How big should my emergency fund be?</summary><p>The usual guidance is 3 to 6 months of essential costs. The calculator uses your Needs total for that and shows your target range, plus how many months your Emergency fund line takes to reach the lower end.</p></details>
+    <details class="faq"><summary>Where do debt payments go?</summary><p>Minimum payments go under Needs, because you have to make them. Anything you pay above the minimum goes under Savings as extra debt payoff, since it improves your finances the same way saving does.</p></details>
+    <details class="faq"><summary>What if my needs are well under 50%?</summary><p>Then you don&#x27;t have to spend the difference. Nothing in the rule says wants must reach 30%. Moving the unused part of needs into savings is how people get well past a 20% savings rate.</p></details>
+    <details class="faq"><summary>What are the alternatives to the 50/30/20 rule?</summary><p>The 80/20 budget saves 20% first and doesn&#x27;t track the rest. Zero-based budgeting gives every dollar a line until nothing is left over. The envelope method caps spending categories with set amounts of cash. Pay yourself first moves savings out on payday, before any spending.</p></details>
+    <details class="faq"><summary>What does left over mean?</summary><p>It is the part of your pay that isn&#x27;t assigned to any line. It isn&#x27;t spent, so it counts toward your savings rate, but unassigned money is easy to lose track of. Giving it a job, such as the emergency fund, makes it more likely to stay saved.</p></details>
+    <details class="faq"><summary>Is my budget saved or sent anywhere?</summary><p>No. The calculator runs in your browser and nothing is sent to us. If you use Copy link, your numbers are inside the link itself, so share it only with people you&#x27;d show your budget to.</p></details>
+  </div>
+</section>
+
+<section class="section">
+  <h2>Related</h2>
+  <div class="related">
+    <a href="/savings-rate-calculator.html"><strong>How to calculate your savings rate</strong><span>The formula, with worked examples.</span></a>
+    <a href="/budget-planning-india-2026.html"><strong>Budget planning guide for India</strong><span>The 50/30/20 rule adapted for Indian cities.</span></a>
+    <a href="/salary-calculator.html"><strong>Salary converter</strong><span>Turn yearly pay into monthly, weekly and hourly.</span></a>
+    <a href="/emi-calculator.html"><strong>Loan calculator</strong><span>Monthly payment and total interest on any loan.</span></a>
+  </div>
+</section>
+
+</div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="/" style="color:#fff"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#F6C945" stroke-width="2.4" stroke-linecap="round"><path d="M6 8h5M8.5 5.5v5M14 8h4.5M6 16.5h5M14 14.5h4.5M14 18h4.5"/></svg></span><span>AI Budget Tool</span></a>
+        <p style="margin-top:14px;max-width:34ch">Free calculators and plain-English AI guides. Everything runs in your browser, with no sign-up.</p>
+      </div>
+      <div><h2>Calculators</h2><ul><li><a href="/budget-calculator.html">Budget calculator</a></li><li><a href="/emi-calculator.html">Loan calculator</a></li><li><a href="/salary-calculator.html">Salary converter</a></li><li><a href="/time-zone-converter.html">Time zone converter</a></li><li><a href="/age-calculator.html">Age calculator</a></li><li><a href="/data-transfer-calculator.html">Download time calculator</a></li><li><a href="/unit-converter.html">Unit converter</a></li></ul></div>
+      <div><h2>AI hub</h2><ul>
+        <li><a href="/ai-hub.html#wheel">Daily prompt wheel</a></li>
+        <li><a href="/ai-hub.html#quiz">AI knowledge quiz</a></li>
+        <li><a href="/ai-hub.html#learn">5-week AI course</a></li>
+        <li><a href="/ai-hub.html#pe">Prompt engineering</a></li>
+        <li><a href="/ai-hub.html#compare">Compare AI models</a></li>
+      </ul></div>
+      <div><h2>Site</h2><ul>
+        <li><a href="/blog.html">All guides</a></li>
+        <li><a href="/about.html">About</a></li>
+        <li><a href="/contact.html">Contact</a></li>
+        <li><a href="/privacy.html">Privacy</a></li>
+      </ul></div>
+    </div>
+    <p class="foot-note">© <span id="year">2026</span> AI Budget Tool. Results are estimates for planning. Check loan and salary figures with your bank or employer before you decide.</p>
+  </div>
+</footer>
+
+<div class="dock" id="dock" aria-hidden="true">
+  <div><div class="d-l" id="dockL">Left over each month</div><div class="d-v" id="dockV">–</div></div>
+  <div class="minis">
+    <div class="mini-j" data-g="needs"><i style="background:var(--needs)"></i></div>
+    <div class="mini-j" data-g="wants"><i style="background:var(--wants)"></i></div>
+    <div class="mini-j" data-g="save"><i style="background:var(--save)"></i></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/site.js?v=20261121c"></script>
+<script>
+/* Budget calculator: liquid jars, jelly ring chart, receipt printer.
+   Uses the ABT helpers from site.js. No libraries. */
+(function(){
+'use strict';
+var A = window.ABT;
+var $ = function(id){ return document.getElementById(id); };
+var REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+var NS = 'http://www.w3.org/2000/svg';
+var KEYS = ['needs','wants','save'];
+
+var GROUPS = {
+  needs:{name:'Needs',   dark:'#252F78', light:'#8E98DC', c:'#33409C'},
+  wants:{name:'Wants',   dark:'#B7791F', light:'#F6C945', c:'#D99A1E'},
+  save: {name:'Savings', dark:'#0A5E4D', light:'#5CC6A7', c:'#0E7C66'}
+};
+var RULES = {
+  '50-30-20':{needs:50, wants:30, save:20, label:'50/30/20'},
+  '60-20-20':{needs:60, wants:20, save:20, label:'60/20/20'},
+  '70-20-10':{needs:70, wants:20, save:10, label:'70/20/10'}
+};
+var CAP = 1.4;                 /* a jar is full at 1.4 x its target */
+var Y_FULL = 50, Y_EMPTY = 184; /* liquid levels inside the jar drawing */
+var Y_TARGET = Y_EMPTY - (Y_EMPTY - Y_FULL) / CAP;
+
+var inc = $('inc'), cur = $('cur'), freq = $('freq');
+/* pay frequency -> monthly: every 2 weeks = 26 paydays a year, weekly = 52 */
+var FREQ = { m:1, sm:2, bw:26/12, w:52/12, y:1/12 };
+var rule = '50-30-20', S = null, touched = false;
+
+/* ---------- categories, read from the form ---------- */
+var CATS = [].slice.call(document.querySelectorAll('#calc input[data-k]')).map(function(el){
+  return { k:el.dataset.k, g:el.closest('.group').dataset.g, el:el, v:0,
+           n:document.querySelector('label[for="'+el.id+'"]').textContent };
+});
+KEYS.forEach(function(g){
+  var list = CATS.filter(function(c){ return c.g === g; });
+  list.forEach(function(c, i){ c.color = mix(GROUPS[g].dark, GROUPS[g].light, list.length > 1 ? i/(list.length-1) : 0); });
+});
+function hex(h){ h = h.replace('#',''); return [0,2,4].map(function(i){ return parseInt(h.substr(i,2),16); }); }
+function mix(a, b, t){ var pa = hex(a), pb = hex(b); return 'rgb(' + [0,1,2].map(function(i){ return Math.round(pa[i] + (pb[i]-pa[i])*t); }).join(',') + ')'; }
+
+/* ---------- state from a shared link ---------- */
+A.fillCurrencySelect(cur);
+var P = A.params();
+if(P.c && A.cur(P.c)[0] === P.c) cur.value = P.c;
+if(P.i != null) inc.value = Math.max(0, +P.i || 0);
+if(P.f && FREQ[P.f]) freq.value = P.f;
+if(P.r && RULES[P.r]) rule = P.r;
+CATS.forEach(function(c){ if(P[c.k] != null) c.el.value = Math.max(0, +P[c.k] || 0); });
+
+function money(n, code){ return A.money(Math.round(n), code || cur.value); }
+function pts(n){ return n + ' point' + (n === 1 ? '' : 's'); }
+/* jar captions are narrow: long amounts switch to a short form (124.3M, 47L, 12.5Cr); the exact figure stays in the title */
+function moneyShort(n, code){
+  var full = money(n, code);
+  if(full.length <= 9) return full;
+  var loc = code === 'INR' ? 'en-IN' : 'en-US';
+  return A.cur(code)[1] + new Intl.NumberFormat(loc, {notation:'compact', maximumFractionDigits:1}).format(Math.round(n));
+}
+
+function compute(){
+  var income = Math.max(0, A.num(inc)) * (FREQ[freq.value] || 1), t = {needs:0, wants:0, save:0};
+  CATS.forEach(function(c){ c.v = Math.max(0, A.num(c.el)); t[c.g] += c.v; });
+  var out = t.needs + t.wants + t.save, left = income - out;
+  function pct(v){ return income > 0 ? v / income * 100 : 0; }
+  return { income:income, t:t, out:out, left:left, R:RULES[rule], code:cur.value,
+           p:{needs:pct(t.needs), wants:pct(t.wants), save:pct(t.save)},
+           rate: income > 0 ? (t.save + Math.max(left,0)) / income * 100 : 0 };
+}
+
+function verdict(s){
+  var R = s.R, r = Math.round, m = function(n){ return money(n, s.code); };
+  if(s.income <= 0) return 'Enter your take-home pay to see how your budget splits.';
+  if(s.left < -0.5) return 'You’ve planned ' + m(-s.left) + ' more than you take home. Wants are the quickest place to cut: they add up to ' + m(s.t.wants) + '.';
+  var a, b;
+  if(s.p.needs > R.needs + 0.5){
+    var big = CATS.filter(function(c){ return c.g === 'needs'; }).sort(function(x,y){ return y.v - x.v; })[0];
+    a = 'Needs take ' + r(s.p.needs) + '% of your pay, ' + pts(r(s.p.needs - R.needs)) + ' over the ' + R.label + ' target. ' + big.n + ' is the biggest line at ' + m(big.v) + ' (' + r(big.v / s.income * 100) + '% of pay).';
+  } else if(s.p.wants > R.wants + 0.5){
+    a = 'Wants take ' + r(s.p.wants) + '% of your pay, ' + pts(r(s.p.wants - R.wants)) + ' over the ' + R.label + ' target.';
+  } else {
+    a = 'Needs and wants are inside the ' + R.label + ' targets.';
+  }
+  if(s.left >= 1) b = ' ' + m(s.left) + ' has no job yet. Moving it into savings would put the Savings jar at ' + r((s.t.save + s.left) / s.income * 100) + '%.';
+  else if(s.p.save < R.save - 0.5) b = ' Savings are ' + r(s.p.save) + '%, short of the ' + R.save + '% target.';
+  else b = ' Every part of your pay has a job.';
+  return a + b;
+}
+
+/* ---------- jars ---------- */
+var BODY = 'M36,24 H104 V33 C104,41 124,43 124,57 V158 C124,170 114,180 101,180 H39 C26,180 16,170 16,158 V57 C16,43 36,41 36,33 Z';
+function Jar(fig){
+  var g = fig.dataset.g, G = GROUPS[g], id = 'j' + g, drip = g === 'save' ? G.c : '#B42318';
+  fig.querySelector('.jar-svg').innerHTML =
+    '<svg viewBox="0 0 140 196" aria-hidden="true" focusable="false">' +
+    '<defs><clipPath id="'+id+'c"><path d="'+BODY+'"/></clipPath>' +
+    '<clipPath id="'+id+'o"><rect x="0" y="0" width="140" height="'+Y_TARGET.toFixed(1)+'"/></clipPath>' +
+    '<linearGradient id="'+id+'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+G.light+'"/><stop offset="1" stop-color="'+G.dark+'"/></linearGradient>' +
+    '<linearGradient id="'+id+'r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2958B"/><stop offset="1" stop-color="#B42318"/></linearGradient>' +
+    '<linearGradient id="'+id+'s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1B2430" stop-opacity=".16"/><stop offset=".3" stop-color="#1B2430" stop-opacity="0"/><stop offset=".78" stop-color="#1B2430" stop-opacity="0"/><stop offset="1" stop-color="#1B2430" stop-opacity=".2"/></linearGradient>' +
+    '</defs>' +
+    '<ellipse cx="70" cy="186" rx="56" ry="6" fill="#1B2430" opacity=".14"/>' +
+    '<path d="'+BODY+'" fill="#fff" fill-opacity=".62"/>' +
+    '<g clip-path="url(#'+id+'c)">' +
+      '<path class="lb" fill="'+G.light+'" fill-opacity=".5"/>' +
+      '<path class="lf" fill="url(#'+id+'g)"/>' +
+      (g !== 'save' ? '<g clip-path="url(#'+id+'o)"><path class="lo" fill="url(#'+id+'r)"/></g>' : '') +
+      '<path class="ll" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.6"/>' +
+      '<rect x="0" y="0" width="140" height="196" fill="url(#'+id+'s)"/>' +
+    '</g>' +
+    '<line x1="18" x2="122" y1="'+Y_TARGET.toFixed(1)+'" y2="'+Y_TARGET.toFixed(1)+'" stroke="#1B2430" stroke-opacity=".62" stroke-width="1.5" stroke-dasharray="5 4"/>' +
+    '<path d="'+BODY+'" fill="none" stroke="#1B2430" stroke-opacity=".72" stroke-width="2"/>' +
+    '<rect x="24" y="62" width="7" height="96" rx="3.5" fill="#fff" fill-opacity=".72"/>' +
+    '<rect x="35" y="64" width="3" height="44" rx="1.5" fill="#fff" fill-opacity=".45"/>' +
+    '<rect x="31" y="6" width="78" height="20" rx="6" fill="#1B2430"/>' +
+    '<rect x="35" y="9" width="70" height="4" rx="2" fill="#fff" fill-opacity=".16"/>' +
+    '<path class="drip" d="M128,50 C130,54 132,57 132,59.5 A4,4 0 1 1 124,59.5 C124,57 126,54 128,50 Z" fill="'+drip+'"/>' +
+    '<path class="drip d2" d="M128,50 C130,54 132,57 132,59.5 A4,4 0 1 1 124,59.5 C124,57 126,54 128,50 Z" fill="'+drip+'"/>' +
+    '</svg>';
+  var svg = fig.querySelector('svg');
+  this.g = g; this.fig = fig; this.svg = svg;
+  this.lb = svg.querySelector('.lb'); this.lf = svg.querySelector('.lf');
+  this.lo = svg.querySelector('.lo'); this.ll = svg.querySelector('.ll');
+  this.amt = fig.querySelector('[data-f=amt]'); this.st = fig.querySelector('[data-f=st]');
+  this.y = Y_EMPTY; this.vy = 0; this.target = Y_EMPTY;
+  this.tilt = 0; this.vt = 0; this.ptilt = 0; this.amp = 1.4; this.ph = Math.random() * 6;
+}
+Jar.prototype.update = function(s){
+  var T = s.R[this.g], p = s.p[this.g];
+  var f = T > 0 ? p / (T * CAP) : 0;
+  var spill = f > 1.001;
+  var y = s.income > 0 ? Y_EMPTY - Math.min(f,1) * (Y_EMPTY - Y_FULL) : Y_EMPTY;
+  var dy = y - this.target;
+  if(Math.abs(dy) > 0.3){ this.vt += (dy > 0 ? 1 : -1) * Math.min(Math.abs(dy) * 0.004, 0.5); this.amp = Math.min(6, this.amp + Math.abs(dy) * 0.06); }
+  this.target = y;
+  this.fig.classList.toggle('spill', spill);
+  var full = money(s.t[this.g], s.code), short = moneyShort(s.t[this.g], s.code);
+  this.amt.textContent = short;
+  if(short !== full){ this.amt.title = full; this.amt.setAttribute('aria-label', full); } else { this.amt.removeAttribute('title'); this.amt.removeAttribute('aria-label'); }
+  var cls = '';
+  if(s.income > 0){
+    if(this.g === 'save') cls = p >= T - 0.5 ? 'good' : '';
+    else cls = p > T + 0.5 ? 'bad' : 'good';
+  }
+  this.st.innerHTML = s.income > 0 ? '<span>' + Math.round(p) + '%</span> <span class="tg">(target ' + T + '%)</span>' : '<span class="tg">target ' + T + '%</span>';
+  this.st.className = 'js' + (cls ? ' ' + cls : '');
+  if(REDUCE){ this.y = this.target; this.tilt = 0; this.amp = 1.2; this.draw(); }
+};
+Jar.prototype.step = function(dt){
+  if(this.wait > 0){ this.wait -= dt; this.draw(); return true; }
+  var a = 60 * (this.target - this.y) - 11 * this.vy;
+  this.vy += a * dt; this.y += this.vy * dt;
+  var at = 90 * (this.ptilt - this.tilt) - 3.2 * this.vt;
+  this.vt += at * dt; this.tilt += this.vt * dt;
+  this.amp += (1.4 - this.amp) * Math.min(1, dt * 1.6);
+  this.ph += dt * (2.4 + Math.min(Math.abs(this.vy) * 0.02, 4));
+  this.draw();
+  return Math.abs(this.vy) > 0.4 || Math.abs(this.vt) > 0.004 || Math.abs(this.target - this.y) > 0.3;
+};
+Jar.prototype.draw = function(){
+  var y = this.y, tl = this.tilt, am = this.amp, ph = this.ph, f = [], b = [];
+  for(var x = 10; x <= 130; x += 5){
+    var base = y + tl * (x - 70);
+    f.push(x + ',' + (base + am * Math.sin(x * 0.085 + ph) + am * 0.45 * Math.sin(x * 0.19 - ph * 1.4)).toFixed(2));
+    b.push(x + ',' + (base - 2.5 + am * Math.sin(x * 0.07 - ph * 0.8 + 2)).toFixed(2));
+  }
+  var line = 'M' + f.join(' L'), body = line + ' L130,196 L10,196 Z';
+  this.lf.setAttribute('d', body);
+  if(this.lo) this.lo.setAttribute('d', body);
+  this.ll.setAttribute('d', line);
+  this.lb.setAttribute('d', 'M' + b.join(' L') + ' L130,196 L10,196 Z');
+};
+var jars = [].slice.call(document.querySelectorAll('.jar')).map(function(f, i){ var j = new Jar(f); j.wait = i * 0.06; return j; });
+
+/* tilt the shelf toward the pointer: the liquid leans, the jars turn a little */
+var shelf = $('shelf');
+shelf.addEventListener('pointermove', function(e){
+  if(e.pointerType === 'touch') return;
+  var r = shelf.getBoundingClientRect(), rel = (e.clientX - r.left) / r.width - 0.5;
+  jars.forEach(function(j){ j.ptilt = rel * 0.1; j.svg.style.transform = 'rotateY(' + (rel * 18).toFixed(1) + 'deg)'; });
+  wake(3000);
+});
+shelf.addEventListener('pointerleave', function(){
+  jars.forEach(function(j){ j.ptilt = 0; j.svg.style.transform = ''; });
+  wake(3000);
+});
+
+/* ---------- ring chart with jelly hover ---------- */
+var R0 = 64, R1 = 100, TAU = Math.PI * 2;
+function f2(n){ return n.toFixed(2); }
+function arcPath(a0, a1, bulge){
+  if(a1 - a0 < 0.002) return '';
+  var r0 = R0, r1 = R1 + bulge;
+  if(a1 - a0 > TAU - 0.001){
+    return 'M'+r1+',0 A'+r1+','+r1+' 0 1 1 '+(-r1)+',0 A'+r1+','+r1+' 0 1 1 '+r1+',0 Z M'+r0+',0 A'+r0+','+r0+' 0 1 0 '+(-r0)+',0 A'+r0+','+r0+' 0 1 0 '+r0+',0 Z';
+  }
+  var la = (a1 - a0) > Math.PI ? 1 : 0, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+  return 'M'+f2(r1*c0)+','+f2(r1*s0)+' A'+r1+','+r1+' 0 '+la+' 1 '+f2(r1*c1)+','+f2(r1*s1)+
+         ' L'+f2(r0*c1)+','+f2(r0*s1)+' A'+r0+','+r0+' 0 '+la+' 0 '+f2(r0*c0)+','+f2(r0*s0)+' Z';
+}
+function Ring(){
+  var self = this, start = -Math.PI / 2, prevG = null;
+  this.g = $('segs'); this.hk = null; this.moving = true;
+  this.items = CATS.concat([{ k:'left', n:'Not assigned yet', color:'#D3DBD0', g:'left', v:0 }]);
+  this.items.forEach(function(it){
+    it.a0 = it.a1 = it.t0 = it.t1 = start; it.v0 = it.v1 = 0; it.off = it.vo = it.ot = 0; it.val = 0;
+    it.p = document.createElementNS(NS, 'path');
+    it.p.setAttribute('fill', it.color); it.p.setAttribute('fill-rule', 'evenodd');
+    it.p.addEventListener('pointerenter', function(e){ if(e.pointerType !== 'touch') self.hover(it.k); });
+    it.p.addEventListener('pointerleave', function(e){ if(e.pointerType !== 'touch') self.hover(null); });
+    it.p.addEventListener('click', function(){ self.hover(self.hk === it.k ? null : it.k); });
+    self.g.appendChild(it.p);
+    var li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = '<i style="background:' + it.color + '"></i><span class="nm"></span><span class="vl"></span><span class="pc"></span>';
+    if(it.g !== prevG && prevG) li.classList.add('gstart');
+    prevG = it.g;
+    b.querySelector('.nm').textContent = it.n;
+    b.addEventListener('pointerenter', function(e){ if(e.pointerType !== 'touch') self.hover(it.k); });
+    b.addEventListener('pointerleave', function(e){ if(e.pointerType !== 'touch') self.hover(null); });
+    b.addEventListener('focus', function(){ self.hover(it.k); });
+    b.addEventListener('blur', function(){ self.hover(null); });
+    b.addEventListener('click', function(e){ if(e.pointerType === 'mouse') return; self.hover(self.hk === it.k ? null : it.k); });
+    li.appendChild(b); $('legend').appendChild(li);
+    it.li = li; it.btn = b;
+  });
+}
+Ring.prototype.update = function(s){
+  var denom = Math.max(s.income, s.out), a = -Math.PI / 2;
+  var shown = this.items.filter(function(it){ return (it.k === 'left' ? Math.max(s.left,0) : it.v) > 0; }).length;
+  var gap = shown > 1 ? 0.028 : 0;
+  this.items.forEach(function(it){
+    var v = it.k === 'left' ? Math.max(s.left, 0) : it.v;
+    var span = denom > 0 ? v / denom * TAU : 0;
+    it.val = v;
+    if(span > 0){ it.t0 = a + gap/2; it.t1 = Math.max(it.t0, a + span - gap/2); } else { it.t0 = it.t1 = a; }
+    a += span;
+    it.li.hidden = v <= 0;
+    var pc = s.income > 0 ? Math.round(v / s.income * 100) : 0;
+    it.btn.querySelector('.vl').textContent = money(v, s.code);
+    it.btn.querySelector('.pc').textContent = s.income > 0 ? pc + '%' : '';
+    it.btn.setAttribute('aria-label', it.n + ': ' + money(v, s.code) + (s.income > 0 ? ', ' + pc + '% of pay' : ''));
+  });
+  this.s = s;
+  this.moving = true;
+  this.center();
+  if(REDUCE) this.snap();
+};
+Ring.prototype.snap = function(){
+  this.items.forEach(function(it){ it.a0 = it.t0; it.a1 = it.t1; it.v0 = it.v1 = 0; it.off = it.ot; it.vo = 0; });
+  this.moving = false; this.draw();
+};
+Ring.prototype.step = function(dt){
+  var moving = false;
+  this.items.forEach(function(it){
+    var f0 = 150 * (it.t0 - it.a0) - 22 * it.v0; it.v0 += f0 * dt; it.a0 += it.v0 * dt;
+    var f1 = 150 * (it.t1 - it.a1) - 22 * it.v1; it.v1 += f1 * dt; it.a1 += it.v1 * dt;
+    var fo = 300 * (it.ot - it.off) - 26 * it.vo; it.vo += fo * dt; it.off += it.vo * dt;
+    if(Math.abs(it.t0 - it.a0) + Math.abs(it.t1 - it.a1) + Math.abs(it.v0) + Math.abs(it.v1) + Math.abs(it.ot - it.off) + Math.abs(it.vo) > 0.003) moving = true;
+  });
+  this.moving = moving;
+  this.draw();
+  return moving;
+};
+Ring.prototype.draw = function(){
+  this.items.forEach(function(it){
+    var lo = Math.min(it.a0, it.a1), hi = Math.max(it.a0, it.a1), mid = (lo + hi) / 2, off = it.off;
+    it.p.setAttribute('d', arcPath(lo, hi, Math.max(0, off * 0.45)));
+    if(Math.abs(off) > 0.01) it.p.setAttribute('transform', 'translate(' + f2(Math.cos(mid) * off) + ',' + f2(Math.sin(mid) * off) + ')');
+    else it.p.removeAttribute('transform');
+  });
+};
+Ring.prototype.hover = function(k){
+  var self = this;
+  this.hk = k;
+  this.items.forEach(function(it){
+    var on = it.k === k;
+    it.ot = on ? 6 : 0;
+    it.p.style.opacity = (k && !on) ? '.38' : '';
+    it.btn.classList.toggle('on', on);
+  });
+  this.center();
+  if(REDUCE){ this.snap(); } else { this.moving = true; wake(2500); }
+};
+Ring.prototype.center = function(){
+  var s = this.s, V = $('ringV'), L = $('ringL'), C = $('ringC'), k = this.hk;
+  if(!s) return;
+  var it = k ? this.items.filter(function(x){ return x.k === k; })[0] : null;
+  C.classList.remove('neg');
+  if(it){
+    V.textContent = money(it.val, s.code);
+    L.textContent = it.n + (s.income > 0 ? '\n' + Math.round(it.val / s.income * 100) + '% of pay' : '');
+  } else if(s.income <= 0 && s.out <= 0){
+    V.textContent = '–'; L.textContent = 'Enter your pay\nto start';
+  } else if(s.left < -0.5){
+    V.textContent = money(-s.left, s.code); L.textContent = 'more than\nyou take home'; C.classList.add('neg');
+  } else {
+    V.textContent = Math.round(s.out / s.income * 100) + '%'; L.textContent = 'of your pay\nhas a job';
+  }
+};
+var ring = new Ring();
+
+/* ---------- one animation loop, only while visible and moving ---------- */
+var running = false, last = 0, idleUntil = 0, onScreen = true;
+function wake(ms){
+  idleUntil = Math.max(idleUntil, performance.now() + (ms || 5000));
+  if(REDUCE || running || !onScreen || document.hidden) return;
+  running = true; last = performance.now();
+  requestAnimationFrame(frame);
+}
+function frame(now){
+  var dt = Math.min(0.04, (now - last) / 1000), busy = false; last = now;
+  jars.forEach(function(j){ if(j.step(dt)) busy = true; });
+  if(ring.moving && ring.step(dt)) busy = true;
+  if(busy) idleUntil = Math.max(idleUntil, now + 1500);
+  if(onScreen && !document.hidden && now < idleUntil) requestAnimationFrame(frame);
+  else running = false;
+}
+if('IntersectionObserver' in window){
+  new IntersectionObserver(function(es){ onScreen = es[0].isIntersecting; if(onScreen) wake(4000); }, {rootMargin:'80px'}).observe(document.querySelector('.readout'));
+}
+document.addEventListener('visibilitychange', function(){ if(!document.hidden) wake(3000); });
+
+/* emergency fund goal: 3 to 6 months of needs, and how long the current line takes */
+function goal(s){
+  var el = $('goal'), n = s.t.needs;
+  if(n <= 0){ el.innerHTML = ''; return; }
+  var lo = 3 * n, hi = 6 * n, per = CATS.filter(function(c){ return c.k === 'emer'; })[0].v;
+  var html = 'Emergency fund goal: <strong>' + esc(money(lo, s.code)) + ' to ' + esc(money(hi, s.code)) + '</strong>, which is 3 to 6 months of your needs. ';
+  if(per > 0){
+    var mo = Math.ceil(lo / per);
+    html += 'At ' + esc(money(per, s.code)) + ' a month, starting from zero, you\u2019d reach ' + esc(money(lo, s.code)) + ' in <strong>' + mo + ' month' + (mo === 1 ? '' : 's') + '</strong>' + (mo >= 24 ? ' (about ' + (Math.round(mo / 12 * 10) / 10) + ' years)' : '') + '.';
+  } else {
+    html += 'Put an amount in Emergency fund to see how long it takes to get there.';
+  }
+  el.innerHTML = html;
+}
+
+/* ---------- render ---------- */
+var printed = false, printing = false;
+function render(){
+  var s = S = compute(), neg = s.left < -0.5;
+  $('ansL').textContent = neg ? 'Over your take-home pay each month' : 'Left over each month';
+  $('ansV').textContent = money(Math.abs(s.left), s.code);
+  $('ansV').classList.toggle('neg', neg);
+  $('verdict').textContent = verdict(s);
+  $('stInc').textContent = money(s.income, s.code);
+  $('stOut').textContent = money(s.out, s.code);
+  $('stRate').textContent = s.income > 0 ? Math.round(s.rate) + '%' : '–';
+  $('stRate').style.color = neg ? 'var(--red)' : '';
+  KEYS.forEach(function(g){ $('sub-' + g).textContent = money(s.t[g], s.code); });
+  $('incHint').textContent = (freq.value !== 'm' && s.income > 0)
+    ? 'That\u2019s ' + money(s.income, s.code) + ' a month. Use what lands in your bank account after tax.'
+    : 'What lands in your bank account after tax and deductions.';
+  goal(s);
+  jars.forEach(function(j){ j.update(s); });
+  ring.update(s);
+  dock(s);
+  if(printed && !printing){ $('receipt').classList.add('stale'); msg('Your numbers changed. Press Print to update the receipt.', true); }
+  if(touched) saveUrl();
+  wake(5000);
+}
+var queued = false;
+function queue(){ if(queued) return; queued = true; requestAnimationFrame(function(){ queued = false; render(); }); }
+
+function params(){
+  var o = { c:cur.value, i:Math.round(A.num(inc)), f:freq.value, r:rule };
+  CATS.forEach(function(c){ o[c.k] = Math.round(A.num(c.el)); });
+  return o;
+}
+var saveUrl = A.debounce(function(){ A.setParams(params()); }, 400);
+
+function syncSymbols(){
+  var sym = A.cur(cur.value)[1].trim();
+  document.querySelectorAll('#calc .sym').forEach(function(el){ el.textContent = sym; });
+}
+
+/* inputs */
+$('calc').addEventListener('input', function(e){ if(e.target.tagName === 'INPUT'){ touched = true; queue(); } });
+cur.addEventListener('change', function(){ touched = true; syncSymbols(); queue(); });
+freq.addEventListener('change', function(){ touched = true; queue(); });
+$('useExample').addEventListener('click', function(){
+  inc.value = inc.defaultValue; freq.value = 'm'; CATS.forEach(function(c){ c.el.value = c.el.defaultValue; });
+  touched = true; queue();
+});
+$('clearAll').addEventListener('click', function(){
+  CATS.forEach(function(c){ c.el.value = 0; });
+  touched = true; queue(); CATS[0].el.focus();
+});
+
+/* keycaps: rule picker, pointer sheen */
+var ruleKeys = [].slice.call(document.querySelectorAll('.kcap[data-rule]'));
+function setRule(r){ rule = r; ruleKeys.forEach(function(k){ k.setAttribute('aria-pressed', k.dataset.rule === r ? 'true' : 'false'); }); }
+ruleKeys.forEach(function(k){ k.addEventListener('click', function(){ setRule(k.dataset.rule); touched = true; queue(); }); });
+document.querySelectorAll('.kcap').forEach(function(k){
+  k.addEventListener('pointermove', function(e){
+    var r = k.getBoundingClientRect();
+    k.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
+    k.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
+  });
+});
+
+/* share */
+function summary(){
+  var s = S || compute();
+  return 'My monthly budget: ' + money(Math.abs(s.left), s.code) + (s.left < -0.5 ? ' over my take-home pay' : ' left over') + ', savings rate ' + Math.round(s.rate) + '% (' + s.R.label + ' rule).';
+}
+$('copyLink').addEventListener('click', function(){ A.copy(A.setParams(params())); });
+$('waShare').addEventListener('click', function(){ A.setParams(params()); A.whatsapp(summary()); });
+
+/* ---------- mobile dock ---------- */
+var dockEl = $('dock'), inCalc = false, ansSeen = true;
+function dock(s){
+  var neg = s.left < -0.5;
+  $('dockL').textContent = neg ? 'Over your pay each month' : 'Left over each month';
+  $('dockV').textContent = money(Math.abs(s.left), s.code);
+  $('dockV').classList.toggle('neg', neg);
+  dockEl.querySelectorAll('.mini-j').forEach(function(mj){
+    var g = mj.dataset.g, T = s.R[g], f = T > 0 ? s.p[g] / (T * CAP) : 0;
+    mj.querySelector('i').style.transform = 'scaleY(' + Math.min(f, 1).toFixed(3) + ')';
+    mj.classList.toggle('over', g !== 'save' && s.p[g] > T + 0.5);
+  });
+}
+if('IntersectionObserver' in window){
+  new IntersectionObserver(function(es){
+    es.forEach(function(e){ if(e.target.id === 'calc') inCalc = e.isIntersecting; else ansSeen = e.isIntersecting; });
+    dockEl.classList.toggle('show', inCalc && !ansSeen);
+  }).observe($('calc'));
+  new IntersectionObserver(function(es){
+    ansSeen = es[0].isIntersecting;
+    dockEl.classList.toggle('show', inCalc && !ansSeen);
+  }).observe($('answerTop'));
+}
+
+/* ---------- receipt printer ---------- */
+var printer = $('printer'), receipt = $('receipt'), printKey = $('printKey');
+function msg(t, warn){ var m = $('pMsg'); m.textContent = t; m.classList.toggle('warn', !!warn); }
+function rows(s){
+  var m = function(n){ return money(n, s.code); }, d = new Date(), out = [];
+  out.push({t:'h', a:'AI BUDGET TOOL'}, {t:'c', a:'aibudgettool.com'}, {t:'cut'});
+  out.push({t:'row', a:'MONTHLY BUDGET', b:d.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'})});
+  out.push({t:'row', a:'Rule ' + s.R.label, b:d.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'})});
+  out.push({t:'cut'}, {t:'rowb', a:'TAKE-HOME PAY', b:m(s.income)}, {t:'cut'});
+  KEYS.forEach(function(g){
+    out.push({t:'rowb', a:GROUPS[g].name.toUpperCase(), b:m(s.t[g])});
+    CATS.forEach(function(c){ if(c.g === g && c.v > 0) out.push({t:'sub', a:c.n, b:m(c.v)}); });
+  });
+  out.push({t:'cut'}, {t:'row', a:'Assigned', b:m(s.out)});
+  out.push({t:'rowb', a:s.left < -0.5 ? 'OVER BY' : 'LEFT OVER', b:m(Math.abs(s.left))});
+  out.push({t:'row', a:'Savings rate', b:s.income > 0 ? Math.round(s.rate) + '%' : '–'});
+  if(s.t.needs > 0) out.push({t:'row', a:'Emergency goal', b:m(3 * s.t.needs) + '-' + m(6 * s.t.needs)});
+  out.push({t:'dbl'});
+  KEYS.forEach(function(g){
+    var p = s.p[g], T = s.R[g];
+    var flag = g === 'save' ? (p >= T - 0.5 ? 'OK' : 'LOW') : (p > T + 0.5 ? 'OVER' : 'OK');
+    out.push({t:'flag', a:GROUPS[g].name + ' ' + Math.round(p) + '% of ' + T + '%', b:flag});
+  });
+  out.push({t:'cut'}, {t:'bar'}, {t:'c', a:'Check it again next month.'});
+  return out;
+}
+function esc(t){ return String(t).replace(/[&<>"]/g, function(ch){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]; }); }
+function barcode(seed){
+  var x = 0, bars = '', n = Math.abs(Math.round(seed)) + 7;
+  for(var i = 0; i < 44; i++){
+    n = (n * 1103515245 + 12345) % 2147483648;
+    var w = 1 + (n >> 16) % 3, gap = 1 + (n >> 8) % 2;
+    bars += '<rect x="' + x + '" y="0" width="' + w + '" height="38"/>';
+    x += w + gap;
+  }
+  return '<svg class="r-bar" viewBox="0 0 ' + x + ' 38" preserveAspectRatio="none" aria-hidden="true" fill="#20262E">' + bars + '</svg>';
+}
+function receiptHTML(list, s){
+  return list.map(function(r){
+    if(r.t === 'h') return '<div class="r-c r-h">' + esc(r.a) + '</div>';
+    if(r.t === 'c') return '<div class="r-c">' + esc(r.a) + '</div>';
+    if(r.t === 'cut') return '<hr class="r-cut">';
+    if(r.t === 'dbl') return '<hr class="r-dbl">';
+    if(r.t === 'bar') return barcode(s.income * 7 + s.out);
+    var cls = r.t === 'rowb' ? ' r-b' : r.t === 'sub' ? ' r-sub' : r.t === 'flag' ? ' r-flag' : '';
+    return '<div class="r-row' + cls + '"><span>' + esc(r.a) + '</span><span>' + esc(r.b) + '</span></div>';
+  }).join('');
+}
+function receiptText(list){
+  var W = 32, out = [];
+  function pad(a, b){ a = (a.length + b.length + 1 > W) ? a.slice(0, W - b.length - 2) + '…' : a; return a + new Array(Math.max(1, W - a.length - b.length) + 1).join(' ') + b; }
+  function center(a){ var p = Math.max(0, Math.floor((W - a.length) / 2)); return new Array(p + 1).join(' ') + a; }
+  list.forEach(function(r){
+    if(r.t === 'h' || r.t === 'c') out.push(center(r.a));
+    else if(r.t === 'cut') out.push(new Array(W + 1).join('-'));
+    else if(r.t === 'dbl') out.push(new Array(W + 1).join('='));
+    else if(r.t === 'bar') return;
+    else out.push(pad((r.t === 'sub' ? ' ' : '') + r.a, r.b));
+  });
+  return out.join('\n');
+}
+var lastRows = null;
+function doPrint(){
+  if(printing) return;
+  var s = compute();
+  if(s.income <= 0 && s.out <= 0){ msg('Enter your take-home pay first, then press Print.', true); return; }
+  printing = true;
+  lastRows = rows(s);
+  receipt.innerHTML = receiptHTML(lastRows, s);
+  receipt.classList.remove('stale');
+  $('paperEmpty').hidden = true;
+  receipt.style.transition = 'none';
+  receipt.style.transform = 'translateY(-101%)';
+  receipt.classList.add('live');
+  void receipt.offsetHeight;
+  msg('Printing…');
+  if(REDUCE){ receipt.style.transform = 'none'; done(); return; }
+  printer.classList.add('printing'); printKey.setAttribute('aria-disabled', 'true');
+  var steps = Math.max(12, Math.round(receipt.offsetHeight / 24)), i = 0;
+  receipt.style.transition = 'transform 70ms linear';
+  (function tick(){
+    i++;
+    receipt.style.transform = 'translateY(' + (-101 * (1 - i / steps)).toFixed(2) + '%)';
+    if(i < steps) setTimeout(tick, 75); else setTimeout(done, 90);
+  })();
+  function done(){
+    printing = false; printed = true;
+    printer.classList.remove('printing'); printKey.removeAttribute('aria-disabled');
+    printKey.querySelector('small').textContent = 'print again';
+    $('afterPrint').classList.add('on');
+    msg('Printed. Save it as a PDF or copy it as text.');
+  }
+}
+printKey.addEventListener('click', doPrint);
+$('goPrint').addEventListener('click', function(){
+  var sec = $('receipt-sec');
+  sec.scrollIntoView({behavior: REDUCE ? 'auto' : 'smooth', block:'center'});
+  setTimeout(doPrint, REDUCE ? 0 : 450);
+});
+$('savePdf').addEventListener('click', function(){ window.print(); });
+$('copyReceipt').addEventListener('click', function(){
+  if(!lastRows) return;
+  var text = receiptText(lastRows);
+  function ok(){ A.toast('Receipt copied'); }
+  if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, fallback); else fallback();
+  function fallback(){
+    var t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select();
+    try{ document.execCommand('copy'); ok(); }catch(e){ A.toast('Copy failed. Select the receipt and copy it.'); }
+    document.body.removeChild(t);
+  }
+});
+
+/* ---------- start ---------- */
+setRule(rule);
+syncSymbols();
+render();
+})();
+
+</script>
+</body>
+</html>
