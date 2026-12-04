@@ -27,6 +27,20 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Loan calculator","url":"https://www.aibudgettool.com/emi-calculator.html","description":"Free loan and mortgage calculator: see your monthly payment, total interest and an amortization schedule for home, auto, personal and student loans. No sign-up.","applicationCategory":"FinanceApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"AI Budget Tool","url":"https://www.aibudgettool.com/"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.aibudgettool.com/"},{"@type":"ListItem","position":2,"name":"Calculators","item":"https://www.aibudgettool.com/#calculators"},{"@type":"ListItem","position":3,"name":"Loan calculator","item":"https://www.aibudgettool.com/emi-calculator.html"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I calculate a monthly loan payment?","acceptedAnswer":{"@type":"Answer","text":"Use M = P × r × (1 + r)^n ÷ ((1 + r)^n − 1), where P is the loan amount, r is the monthly interest rate (annual rate ÷ 12 ÷ 100) and n is the number of monthly payments. The calculator above does this instantly as you type."}},{"@type":"Question","name":"Does the mortgage payment include taxes and insurance?","acceptedAnswer":{"@type":"Answer","text":"No. It shows principal and interest only. A typical US mortgage payment also includes property tax, homeowners insurance and sometimes PMI or HOA fees (often called PITI). Add those monthly amounts to the result to estimate your full payment."}},{"@type":"Question","name":"Does this work for auto, personal and student loans?","acceptedAnswer":{"@type":"Answer","text":"Yes. All standard fixed-rate amortizing loans use the same formula. Use the quick-start buttons for typical mortgage, auto, personal and student loan settings, then change them to match your offer."}},{"@type":"Question","name":"Why is so much of my early payment interest?","acceptedAnswer":{"@type":"Answer","text":"Interest is charged on the balance you still owe. At the start the balance is highest, so the interest part is biggest. As the balance falls, more of each payment goes to principal."}},{"@type":"Question","name":"Is a 15-year or 30-year mortgage better?","acceptedAnswer":{"@type":"Answer","text":"A 30-year mortgage has a lower monthly payment, but you pay far more interest in total. A 15-year loan costs more each month and much less overall. Pick the shortest term whose payment fits comfortably in your budget."}},{"@type":"Question","name":"Is this the same as an EMI calculator?","acceptedAnswer":{"@type":"Answer","text":"Yes. EMI (equated monthly instalment) is the name used in India for a fixed monthly loan payment. Choose INR in the currency menu to see results in rupees with lakh and crore grouping."}},{"@type":"Question","name":"Can I use other currencies?","acceptedAnswer":{"@type":"Answer","text":"Yes. Pick any of 22 currencies from the menu next to the loan amount. The maths is the same; only the symbol and number grouping change. Your choice is remembered on this device."}}]}</script>
+<style>
+.yb{margin-top:28px;padding:24px 26px 20px;border:1px solid var(--rule);border-radius:var(--r-lg);background:var(--sheet)}
+.yb-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px 24px;flex-wrap:wrap;margin-bottom:6px}
+.yb-head h2{font-size:1.25rem}
+.yb-note{color:var(--ink-2);margin:0 0 16px;max-width:70ch}
+.yb-bars{display:flex;align-items:stretch;gap:3px;height:180px}
+.yb-bars>div{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;border-radius:3px 3px 0 0;overflow:hidden}
+.yb-bars i{display:block;width:100%}
+.yb-bars .bi{background:#F6C945}.yb-bars .bp{background:#0E7C66}
+.yb-bars>div.x{outline:2px solid var(--ink);outline-offset:1px}
+.yb-axis{display:flex;gap:3px;margin-top:6px;font-size:.78rem;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.yb-axis span{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;overflow:visible}
+@media(max-width:600px){.yb{padding:18px 16px 16px}.yb-bars{height:140px;gap:2px}.yb-axis{gap:2px}}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -104,6 +118,12 @@
       <button class="btn btn-ghost" type="button" id="schBtn" aria-expanded="false" aria-controls="sched">Show amortization schedule</button>
     </div>
   </div>
+</section>
+<section class="yb" aria-labelledby="ybH">
+  <div class="yb-head"><h2 id="ybH">Year by year: interest and principal</h2><div class="legend"><span><i style="background:#0E7C66"></i>Principal</span><span><i style="background:#F6C945"></i>Interest</span></div></div>
+  <p class="yb-note" id="ybNote"></p>
+  <div class="yb-bars" id="ybBars" role="img" aria-label="Payments per year split into principal and interest"></div>
+  <div class="yb-axis" id="ybAxis" aria-hidden="true"></div>
 </section>
 <div id="sched" hidden style="margin-top:18px">
   <div class="table-wrap"><table><thead><tr><th>Year</th><th class="r">Principal paid</th><th class="r">Interest paid</th><th class="r">Balance left</th></tr></thead><tbody id="schBody"></tbody></table></div>
@@ -227,8 +247,31 @@ function calc(){
   var pp=P/T*100, pi=100-pp;
   $('arcP').setAttribute('stroke-dasharray',(arcLen*pp/100)+' '+arcLen);
   $('pctI').textContent=Math.round(pi)+'%'; $('pctP').textContent=Math.round(pp)+'%'; $('pctI2').textContent=Math.round(pi)+'%';
+  years(P,R,n,E,c);
   if(schOpen) schedule(P,R,n,E,c);
   save();
+}
+/* yearly split, drawn as stacked bars; no animation because sliders redraw it constantly */
+function years(P,R,n,E,c){
+  var r=R/1200, bal=P, out=[], pY=0, iY=0;
+  for(var m=1;m<=n;m++){ var it=bal*r, pr=E-it; if(m===n){pr=bal;} bal=Math.max(0,bal-pr); pY+=pr; iY+=it;
+    if(m%12===0||m===n){ out.push([pY,iY]); pY=0; iY=0; } }
+  var max=0; out.forEach(function(y){ max=Math.max(max,y[0]+y[1]); });
+  var cross=-1; for(var k=0;k<out.length;k++){ if(out[k][0]>=out[k][1]){ cross=k; break; } }
+  var step=out.length>20?5:out.length>10?2:1, bars='', axis='';
+  out.forEach(function(y,k){
+    var h=(y[0]+y[1])/max*100, ip=y[1]/(y[0]+y[1]||1)*h, pp=h-ip;
+    bars+='<div'+(k===cross&&cross>0?' class="x"':'')+' title="Year '+(k+1)+': principal '+A.money(y[0],c)+', interest '+A.money(y[1],c)+'"><i class="bi" style="height:'+ip.toFixed(2)+'%"></i><i class="bp" style="height:'+pp.toFixed(2)+'%"></i></div>';
+    axis+='<span>'+(((k+1)%step===0||k===0)?(k+1):'')+'</span>';
+  });
+  $('ybBars').innerHTML=bars; $('ybAxis').innerHTML=axis;
+  var y1=out[0], note;
+  if(R===0) note='At 0% interest every payment goes to the loan itself.';
+  else if(cross===0) note='Even in year 1, more of each payment pays down the loan ('+A.money(y1[0],c)+') than goes to interest ('+A.money(y1[1],c)+').';
+  else if(cross>0) note='In year 1, '+A.money(y1[1],c)+' of your '+A.money(y1[0]+y1[1],c)+' in payments is interest. From year '+(cross+1)+' (outlined), most of each payment pays down the loan.';
+  else note='Interest is the bigger part of every year\u2019s payments on this loan. A shorter term or extra payments would change that.';
+  $('ybNote').textContent=note;
+  $('ybBars').setAttribute('aria-label','Payments per year split into principal and interest. '+note);
 }
 function schedule(P,R,n,E,c){
   var r=R/1200, bal=P, rows='', y=0, pY=0, iY=0;

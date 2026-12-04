@@ -27,6 +27,16 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Age calculator","url":"https://www.aibudgettool.com/age-calculator.html","description":"Find your exact age in years, months and days, your age on any cut-off date for exam forms, and a countdown to your next birthday. Free and private.","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"AI Budget Tool","url":"https://www.aibudgettool.com/"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.aibudgettool.com/"},{"@type":"ListItem","position":2,"name":"Calculators","item":"https://www.aibudgettool.com/#calculators"},{"@type":"ListItem","position":3,"name":"Age calculator","item":"https://www.aibudgettool.com/age-calculator.html"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I calculate my exact age?","acceptedAnswer":{"@type":"Answer","text":"Enter your date of birth. The calculator counts full years, then full months, then remaining days up to today, or up to any date you choose."}},{"@type":"Question","name":"How do I find my age on a specific date for an exam form?","acceptedAnswer":{"@type":"Answer","text":"Many exam and job forms ask for your age as on a cut-off date. Set the second date to that cut-off and the calculator shows your age on that day."}},{"@type":"Question","name":"How many days old am I?","acceptedAnswer":{"@type":"Answer","text":"The total days figure under your result shows exactly how many days have passed since you were born, counting leap years."}},{"@type":"Question","name":"What day of the week was I born?","acceptedAnswer":{"@type":"Answer","text":"It appears under the result as \"You were born on a\"."}},{"@type":"Question","name":"What if I was born on 29 February?","acceptedAnswer":{"@type":"Answer","text":"In years without 29 February, the calculator treats 28 February as your birthday when counting down to your next one."}},{"@type":"Question","name":"Is my date of birth stored anywhere?","acceptedAnswer":{"@type":"Answer","text":"No. The calculation runs in your browser. Nothing is sent to a server. Your date only appears in the page address so you can share or bookmark the result."}}]}</script>
+<style>
+.nb{display:grid;grid-template-columns:128px minmax(0,1fr);gap:22px;align-items:center}
+.nb-ring{position:relative;width:128px;height:128px}
+.nb-ring svg{width:128px;height:128px;display:block}
+.nb-ring circle+circle{transition:stroke-dasharray .3s var(--ease-out)}
+.nb-c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.nb-c strong{font-family:var(--font-d);font-weight:800;font-size:1.6rem;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.nb-c span{font-size:.78rem;color:var(--ink-3);margin-top:4px}
+@media(max-width:420px){.nb{grid-template-columns:104px minmax(0,1fr);gap:16px}.nb-ring,.nb-ring svg{width:104px;height:104px}.nb-c strong{font-size:1.35rem}}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -58,9 +68,17 @@
       <div class="answer-sub" id="aSub"></div>
     </div>
     <div>
-      <div class="field-row"><span class="lbl" id="nbL">Next birthday</span><span class="hint" id="nbPct"></span></div>
-      <div style="height:10px;background:var(--rule-2);border-radius:6px;margin:8px 0 6px;overflow:hidden"><div id="nbBar" style="height:100%;width:0;background:var(--green);transition:width .6s"></div></div>
-      <div id="nbTxt" style="font-weight:600"></div>
+      <div class="nb">
+        <div class="nb-ring" aria-hidden="true">
+          <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--rule-2)" stroke-width="12"/><circle id="nbArc" cx="60" cy="60" r="50" fill="none" stroke="var(--green)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 314.16" transform="rotate(-90 60 60)"/></svg>
+          <div class="nb-c"><strong id="nbDays">–</strong><span id="nbDaysL">days to go</span></div>
+        </div>
+        <div>
+          <div class="lbl" id="nbL">Next birthday</div>
+          <div id="nbTxt" style="font-weight:600;margin:4px 0"></div>
+          <div class="hint" id="nbPct"></div>
+        </div>
+      </div>
     </div>
     <dl class="stats">
       <div class="stat"><dt>Total months</dt><dd id="tM">–</dd></div>
@@ -153,7 +171,9 @@ function calc(){
   var isToday=(e.getUTCMonth()===b.getUTCMonth()&&e.getUTCDate()===b.getUTCDate()&&y>0);
   $('nbL').textContent=isToday?'Happy birthday!':'Next birthday';
   $('nbTxt').textContent=isToday?'You turn '+y+' today.':'In '+pl(left,'day')+', on '+WD[nb.getUTCDay()]+', '+nb.toLocaleString('en-US',{month:'long',timeZone:'UTC'})+' '+nb.getUTCDate()+', '+nb.getUTCFullYear()+'. You will turn '+(y+1)+'.';
-  $('nbBar').style.width=(isToday?100:pct)+'%'; $('nbPct').textContent=isToday?'':pct+'% of the way there';
+  var C=314.16, f=isToday?1:pct/100; $('nbArc').setAttribute('stroke-dasharray',(f>0&&f<0.012?0.012:f)*C+' '+C);
+  $('nbDays').textContent=isToday?'Today':left; $('nbDaysL').textContent=isToday?'happy birthday':(left===1?'day to go':'days to go');
+  $('nbPct').textContent=isToday?'':pct+'% of the way from your last birthday';
   save();
 }
 var save=A.debounce(function(){ A.setParams({dob:dob.value, on: asof.value===todayIso()?'':asof.value}); },300);
